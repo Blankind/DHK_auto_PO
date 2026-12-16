@@ -5,7 +5,6 @@ import { addLog } from "@/lib/log";
 import { fmt } from "@/lib/excel";
 import { dnRef, dnRefs } from "@/lib/dnref";
 import { exportPng } from "@/lib/report";
-import CekSE from "./CekSE";
 
 const pref = (k) => { try { return localStorage.getItem(`dhk_se_${k}`) || ""; } catch { return ""; } };
 const setPref = (k, v) => { try { localStorage.setItem(`dhk_se_${k}`, v); } catch {} };
@@ -242,8 +241,6 @@ export default function StockEntry() {
           </div>
         </>
       )}
-
-      <CekSE />
     </main>
   );
 }
