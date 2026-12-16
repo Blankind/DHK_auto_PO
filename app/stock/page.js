@@ -4,6 +4,7 @@ import { call } from "@/lib/client";
 import { addLog } from "@/lib/log";
 import { fmt } from "@/lib/excel";
 import { dnRef, dnRefs } from "@/lib/dnref";
+import { exportPng } from "@/lib/report";
 
 const pref = (k) => { try { return localStorage.getItem(`dhk_se_${k}`) || ""; } catch { return ""; } };
 const setPref = (k, v) => { try { localStorage.setItem(`dhk_se_${k}`, v); } catch {} };
@@ -77,9 +78,12 @@ export default function StockEntry() {
 
   const load = run("cek", async () => {
     const p = await call("se_preview", { dns: names, company, from_warehouse: from, to_warehouse: to });
-    setPreview(p);
+    setPreview({ ...p, time: new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }) });
     setSkip(p.lines.filter((l) => l.no_stock).map((l) => l.key)); // stok 0 dikeluarkan secara default, bisa dicentang lagi
     addLog({ ...meta, action: "cek", status: "ok", items: p.lines.length, qty: p.lines.reduce((a, l) => a + l.qty, 0), message: `${p.lines.length} item dari ${names.length} DN` });
+  });
+  const report = run("export", async () => {
+    await exportPng(preview.detail, { target: to, time: `${preview.time} WIB`, dnCount: preview.dns.length });
   });
   const create = run("buat", async () => {
     if (!confirm(`Buat Stock Entry (draft)?\n${from} → ${to}`)) return;
@@ -188,6 +192,7 @@ export default function StockEntry() {
         <div className="actions">
           <button className="btn sec" disabled={!headOk || !selected.length || !!busy} onClick={load}>{busy === "cek" && <i className="spin" />}Ambil Item dari DN</button>
           <button className="btn" disabled={!preview || !shown.length || !!busy} onClick={create}>{busy === "buat" && <i className="spin" />}Buat Stock Entry</button>
+          <button className="btn sec" disabled={!preview?.detail?.length || !!busy} onClick={report}>{busy === "export" && <i className="spin" />}Export PNG</button>
         </div>
         {err && <div className="alert err" role="alert">{err}</div>}
         {done && <div className="alert ok">Stock Entry <a href={done.url} target="_blank" rel="noreferrer"><b>{done.name}</b></a> dibuat sebagai draft.{done.skipped?.length > 0 && <div>Item tidak dimasukkan: {done.skipped.join(", ")}</div>}{done.zero_valuation?.length > 0 && <div>Dibuat dengan valuation rate 0 (Allow Zero Valuation Rate): {done.zero_valuation.join(", ")}</div>}</div>}
