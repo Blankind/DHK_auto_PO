@@ -76,7 +76,7 @@ export default function StockEntry() {
   };
 
   const load = run("cek", async () => {
-    const p = await call("se_preview", { dns: names, company, from_warehouse: from });
+    const p = await call("se_preview", { dns: names, company, from_warehouse: from, to_warehouse: to });
     setPreview(p);
     setSkip(p.lines.filter((l) => l.no_stock).map((l) => l.key)); // stok 0 dikeluarkan secara default, bisa dicentang lagi
     addLog({ ...meta, action: "cek", status: "ok", items: p.lines.length, qty: p.lines.reduce((a, l) => a + l.qty, 0), message: `${p.lines.length} item dari ${names.length} DN` });
@@ -202,9 +202,10 @@ export default function StockEntry() {
           </div>
           <div className="card">
             <h2 className="card-title">Item hasil akumulasi <small>DN reference: <b>{(preview || done).reference}</b></small></h2>
+            {preview && !preview.target_checked && <div className="alert warn">Stok target warehouse gagal dibaca. Klik “Ambil Item dari DN” lagi.</div>}
             <div className="table-wrap">
               <table>
-                <thead><tr>{preview && <th>Ikut</th>}<th>Item</th><th>Nama</th><th>UOM</th><th className="n">Qty</th>{preview?.stock_checked && <><th className="n">Stok</th><th className="n">Valuation</th><th>Status</th></>}{preview && <th>Dari DN</th>}</tr></thead>
+                <thead><tr>{preview && <th>Ikut</th>}<th>Item</th><th>Nama</th><th>UOM</th><th className="n">Qty</th>{preview?.stock_checked && <><th className="n">Stok source</th><th className="n">Valuation</th><th>Status</th></>}{preview?.target_checked && <th className="n">Stok target</th>}{preview && <th>Dari DN</th>}</tr></thead>
                 <tbody>
                   {(preview || done).lines.map((l, i) => (
                     <tr key={i} style={preview && skip.includes(l.key) ? { opacity: 0.5 } : undefined}>
@@ -225,6 +226,7 @@ export default function StockEntry() {
                           </td>
                         </>
                       )}
+                      {preview?.target_checked && <td className="n">{fmt(l.target_stock)} {l.stock_uom}</td>}
                       {preview && <td className="wrap">{l.sources.map((s) => `${s.dn.split("-").pop()}: ${fmt(s.qty)}`).join(" · ")}</td>}
                     </tr>
                   ))}
