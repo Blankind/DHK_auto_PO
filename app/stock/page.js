@@ -5,6 +5,7 @@ import { addLog } from "@/lib/log";
 import { fmt } from "@/lib/excel";
 import { dnRef, dnRefs } from "@/lib/dnref";
 import { exportPng } from "@/lib/report";
+import CekSE from "./CekSE";
 
 const pref = (k) => { try { return localStorage.getItem(`dhk_se_${k}`) || ""; } catch { return ""; } };
 const setPref = (k, v) => { try { localStorage.setItem(`dhk_se_${k}`, v); } catch {} };
@@ -83,7 +84,7 @@ export default function StockEntry() {
     addLog({ ...meta, action: "cek", status: "ok", items: p.lines.length, qty: p.lines.reduce((a, l) => a + l.qty, 0), message: `${p.lines.length} item dari ${names.length} DN` });
   });
   const report = run("export", async () => {
-    await exportPng(preview.detail, { target: to, time: `${preview.time} WIB`, dnCount: preview.dns.length });
+    await exportPng(preview.detail, { target: to, source: from, time: `${preview.time} WIB`, dnCount: preview.dns.length });
   });
   const create = run("buat", async () => {
     if (!confirm(`Buat Stock Entry (draft)?\n${from} → ${to}`)) return;
@@ -207,10 +208,10 @@ export default function StockEntry() {
           </div>
           <div className="card">
             <h2 className="card-title">Item hasil akumulasi <small>DN reference: <b>{(preview || done).reference}</b></small></h2>
-            {preview && !preview.target_checked && <div className="alert warn">Stok target warehouse gagal dibaca. Klik “Ambil Item dari DN” lagi.</div>}
+            {preview && !preview.target_checked && <div className="alert warn">Stok toko gagal dibaca. Klik “Ambil Item dari DN” lagi.</div>}
             <div className="table-wrap">
               <table>
-                <thead><tr>{preview && <th>Ikut</th>}<th>Item</th><th>Nama</th><th>UOM</th><th className="n">Qty</th>{preview?.stock_checked && <><th className="n">Stok source</th><th className="n">Valuation</th><th>Status</th></>}{preview?.target_checked && <th className="n">Stok target</th>}{preview && <th>Dari DN</th>}</tr></thead>
+                <thead><tr>{preview && <th>Ikut</th>}<th>Item</th><th>Nama</th><th>UOM</th><th className="n">Qty</th>{preview?.stock_checked && <><th className="n">Stok gudang</th><th className="n">Valuation</th><th>Status</th></>}{preview?.target_checked && <th className="n">Stok toko</th>}{preview && <th>Dari DN</th>}</tr></thead>
                 <tbody>
                   {(preview || done).lines.map((l, i) => (
                     <tr key={i} style={preview && skip.includes(l.key) ? { opacity: 0.5 } : undefined}>
@@ -241,6 +242,8 @@ export default function StockEntry() {
           </div>
         </>
       )}
+
+      <CekSE />
     </main>
   );
 }
